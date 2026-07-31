@@ -1,0 +1,16 @@
+{
+  "name": "Sweetie Notes",
+  "short_name": "Notes",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#D3DFF0",
+  "theme_color": "#8BB1E1",
+  "icons": [
+    {
+      "src": "https://i.postimg.cc/QMr8hBv1/1785514572289.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
