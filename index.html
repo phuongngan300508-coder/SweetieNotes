@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sweetie Notes</title>
+    <style>
+        :root {
+            --primary-blue: #a0c4ff;
+            --primary-pink: #ffc6ff;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --accent-blue: #4dabf7;
+            --accent-pink: #ff8fab;
+            --accent-red: #ff6b6b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-pink));
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+        }
+
+        /* Màn hình đăng nhập */
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px 10px;
+        }
+
+        #login-screen h2 {
+            margin-bottom: 20px;
+            color: #4a4a4a;
+            font-size: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 350px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-pink));
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+            max-width: 350px;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        /* Giao diện chính */
+        #main-screen {
+            display: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .user-info {
+            font-size: 14px;
+        }
+
+        .user-info span {
+            font-weight: bold;
+            color: var(--accent-blue);
+        }
+
+        .logout-btn {
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .logout-btn:hover {
+            opacity: 0.9;
+        }
+
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 13px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        /* Thanh thông báo/ghi chú phần thưởng và lương cơ bản */
+        .reward-notice {
+            background: #e7f5ff;
+            border: 1px dashed var(--accent-blue);
+            color: #1c7ed6;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            text-align: left;
+            line-height: 1.6;
+        }
+
+        .reward-notice b {
+            color: #0b7285;
+        }
+
+        /* Khu vực nhập liệu KPI / Đánh giá cuối tháng */
+        .kpi-section {
+            background: #fff8f8;
+            border: 1px solid #ffc9c9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .kpi-section h4 {
+            margin-bottom: 10px;
+            color: #c92a2a;
+            font-size: 14px;
+        }
+
+        .kpi-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .kpi-field {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .kpi-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 3px;
+            color: #555;
+        }
+
+        .kpi-field input, .kpi-field select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .kpi-btn {
+            background: #fa5252;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .kpi-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Bảng Thống Kê Công Thức & Minh Họa */
+        .salary-table-section {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .salary-table-section h4 {
+            margin-bottom: 8px;
+            color: #343a40;
+            font-size: 14px;
+        }
+
+        .salary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            background: #ffffff;
+        }
+
+        .salary-table th, .salary-table td {
+            border: 1px solid #dee2e6;
+            padding: 6px 8px;
+            text-align: left;
+        }
+
+        .salary-table th {
+            background: #e9ecef;
+            color: #495057;
+            font-weight: bold;
+        }
+
+        /* Lưới ngày điểm danh trong tháng */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .day-box {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 8px 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .day-box:hover {
+            border-color: var(--accent-blue);
+        }
+
+        /* Các trạng thái ngày */
+        .day-box.checked {
+            background: var(--primary-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .day-box.absent {
+            background: #ffe3e3;
+            border-color: var(--accent-red);
+            color: #c92a2a;
+        }
+
+        /* Khóa ngày đã qua bị tự động đánh vắng */
+        .day-box.locked {
+            background: #f1f3f5;
+            border-color: #ced4da;
+            color: #868e96;
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .day-box.locked:hover {
+            border-color: #ced4da;
+        }
+
+        .day-number {
+            font-size: 13px;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .day-status {
+            font-size: 11px;
+        }
+
+        /* Phần Báo Cáo Tháng Trước */
+        .report-section {
+            background: #f8f9fa;
+            border-left: 5px solid var(--accent-pink);
+            padding: 12px 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .report-section h3 {
+            margin-bottom: 5px;
+            color: #4a4a4a;
+            font-size: 15px;
+        }
+
+        .report-section p {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- MÀN HÌNH ĐĂNG NHẬP -->
+        <div id="login-screen">
+            <h2>Đăng Nhập Hệ Thống Cán Bộ Lớp</h2>
+            <div class="form-group">
+                <label for="username">Họ và Tên:</label>
+                <input type="text" id="username" class="form-control" placeholder="Nhập tên của bạn...">
+            </div>
+            <div class="form-group">
+                <label for="role">Chức Vụ:</label>
+                <select id="role" class="form-control">
+                    <option value="Lớp Trưởng">Lớp Trưởng (Lương cơ bản: 10.000đ)</option>
+                    <option value="Lớp Phó">Lớp Phó (Lương cơ bản: 15.000đ)</option>
+                </select>
+            </div>
+            <button class="btn" onclick="login()">Vào Hệ Thống</button>
+        </div>
+
+        <!-- MÀN HÌNH CHÍNH -->
+        <div id="main-screen">
+            <div class="header">
+                <div class="user-info">
+                    Xin chào, <span id="display-name"></span> (<span id="display-role"></span>)
+                </div>
+                <button class="logout-btn" onclick="logout()">Đăng Xuất</button>
+            </div>
+
+            <div class="controls-bar">
+                <div class="current-month-display">
+                    📅 Tháng: <strong id="lbl-current-month"></strong>
+                </div>
+                <div>
+                    Có mặt: <strong id="lbl-total-days" style="color: var(--accent-blue);">0</strong> | 
+                    Vắng: <strong id="lbl-total-absent" style="color: var(--accent-red);">0</strong>
+                </div>
+            </div>
+
+            <!-- Ghi chú lương cơ bản và thưởng chuyên cần -->
+            <div class="reward-notice" id="reward-notice-box">
+                <!-- Nội dung được cập nhật động theo chức vụ bằng JS -->
+            </div>
+
+            <!-- Khu vực nhập đánh giá cuối tháng để xét thưởng/nâng lương -->
+            <div class="kpi-section">
+                <h4>🎯 Đánh Giá Hiệu Quả & Xét Thưởng Cuối Tháng</h4>
+                <div class="kpi-row">
+                    <div class="kpi-field">
+                        <label for="eval-stars">Mức độ hoàn thành (Sao):</label>
+                        <select id="eval-stars">
+                            <option value="1">⭐ 1 - Rất kém (-50%)</option>
+                            <option value="2">⭐ 2 - Kém (-30%)</option>
+                            <option value="3" selected>⭐ 3 - Bình thường (0%)</option>
+                            <option value="4">⭐ 4 - Tốt (+20%)</option>
+                            <option value="5">⭐ 5 - Rất tốt (+30%)</option>
+                        </select>
+                    </div>
+                    <div class="kpi-field">
+                        <label for="eval-reviews">Số lượng lượt đánh giá (>=20):</label>
+                        <input type="number" id="eval-reviews" min="0" placeholder="Nhập số lượt...">
+                    </div>
+                </div>
+                <button class="kpi-btn" onclick="saveKpiEvaluation()">Lưu Đánh Giá Tháng Này</button>
+            </div>
+
+            <!-- Bảng Thống Kê Công Thức & Minh Họa Thực Tế -->
+            <div class="salary-table-section">
+                <h4 id="salary-table-title">📊 Bảng Công Thức Tính Thưởng Theo Đánh Giá</h4>
+                <table class="salary-table">
+                    <thead>
+                        <tr>
+                            <th>Mức Đánh Giá</th>
+                            <th>Công Thức Tính</th>
+                            <th>Thưởng Thực Nhận</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salary-table-body">
+                        <!-- Nội dung bảng thay đổi động theo chức vụ -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bảng chọn ngày điểm danh cá nhân trong tháng -->
+            <div class="calendar-grid" id="calendar-grid">
+                <!-- Các ô ngày được sinh tự động bằng JS -->
+            </div>
+
+            <!-- Báo cáo tháng trước -->
+            <div class="report-section" id="monthly-report">
+                <h3>📊 Báo Cáo Tổng Kết Tháng Trước</h3>
+                <p id="report-content">Đang tải báo cáo...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getVnTime() {
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            return new Date(utc + (3600000 * 7));
+        }
+
+        window.onload = function() {
+            const currentUser = JSON.parse(localStorage.getItem('current_user'));
+            if (currentUser) {
+                showMainScreen(currentUser);
+            }
+        };
+
+        function login() {
+            const name = document.getElementById('username').value.trim();
+            const role = document.getElementById('role').value;
+
+            if (!name) {
+                alert('Vui lòng nhập tên của bạn!');
+                return;
+            }
+
+            const user = { name, role };
+            localStorage.setItem('current_user', JSON.stringify(user));
+            showMainScreen(user);
+        }
+
+        function logout() {
+            localStorage.removeItem('current_user');
+            document.getElementById('main-screen').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('username').value = '';
+        }
+
+        function showMainScreen(user) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+            document.getElementById('display-name').innerText = user.name;
+            document.getElementById('display-role').innerText = user.role;
+
+            updateRewardNotice(user.role);
+            updateSalaryTable(user.role);
+            loadCurrentKpiInput();
+
+            checkAndResetMonth();
+            autoMarkAbsentDays();
+            renderCalendar();
+        }
+
+        function updateRewardNotice(role) {
+            let baseSalary = (role === 'Lớp Phó') ? '15.000 đ' : '10.000 đ';
+            const noticeBox = document.getElementById('reward-notice-box');
+            noticeBox.innerHTML = `
+                📌 <b>Thông tin lương & thưởng của bạn (${role}):</b><br>
+                - Lương cơ bản: <b>${baseSalary}</b><br>
+                - ⭐ Thưởng chuyên cần: Được <b>thưởng thêm 2.000 đ</b> nếu điểm danh đủ 100% tất cả các ngày.<br>
+                - 🎯 Thưởng đánh giá: Cần đạt tối thiểu <b>20 lượt đánh giá</b> để áp dụng hệ số sao (Tối đa +30%, Tối thiểu -50%).
+            `;
+        }
+
+        function updateSalaryTable(role) {
+            const titleEl = document.getElementById('salary-table-title');
+            const tbodyEl = document.getElementById('salary-table-body');
+            
+            if (role === 'Lớp Phó') {
+                titleEl.innerText = "📊 Bảng Công Thức Tính Thưởng Theo Đánh Giá (Cơ Bản: 15.000đ)";
+                tbodyEl.innerHTML = `
+                    <tr><td>⭐ 1 – Rất kém (−50%)</td><td>15.000 × 50%</td><td><strong>7.500 đ</strong></td></tr>
+                    <tr><td>⭐ 2 – Kém (−30%)</td><td>15.000 × 70%</td><td><strong>10.500 đ</strong></td></tr>
+                    <tr><td>⭐ 3 – Bình thường (0%)</td><td>15.000 × 100%</td><td><strong>15.000 đ</strong></td></tr>
+                    <tr><td>⭐ 4 – Tốt (+20%)</td><td>15.000 × 120%</td><td><strong>18.000 đ</strong></td></tr>
+                    <tr><td>⭐ 5 – Rất tốt (+30%)</td><td>15.000 × 130%</td><td><strong>19.500 đ</strong></td></tr>
+                `;
+            } else {
+                titleEl.innerText = "📊 Bảng Công Thức Tính Thưởng Theo Đánh Giá (Cơ Bản: 10.000đ)";
+                tbodyEl.innerHTML = `
+                    <tr><td>⭐ 1 – Rất kém (−50%)</td><td>10.000 × 50%</td><td><strong>5.000 đ</strong></td></tr>
+                    <tr><td>⭐ 2 – Kém (−30%)</td><td>10.000 × 70%</td><td><strong>7.000 đ</strong></td></tr>
+                    <tr><td>⭐ 3 – Bình thường (0%)</td><td>10.000 × 100%</td><td><strong>10.000 đ</strong></td></tr>
+                    <tr><td>⭐ 4 – Tốt (+20%)</td><td>10.000 × 120%</td><td><strong>12.000 đ</strong></td></tr>
+                    <tr><td>⭐ 5 – Rất tốt (+30%)</td><td>10.000 × 130%</td><td><strong>13.000 đ</strong></td></tr>
+                `;
+            }
+        }
+
+        function getStorageKey() {
+            const user = JSON.parse(localStorage.getItem('current_user'));
+            return user ? `personal_attendance_${user.name}` : 'personal_attendance_default';
+        }
+
+        function getReportStorageKey() {
+            const user = JSON.parse(localStorage.getItem('current_user'));
+            return user ? `personal_report_${user.name}` : 'personal_report_default';
+        }
+
+        function getKpiStorageKey() {
+            const user = JSON.parse(localStorage.getItem('current_user'));
+            const vnNow = getVnTime();
+            const currentMonthYear = `${vnNow.getMonth() + 1}/${vnNow.getFullYear()}`;
+            return user ? `kpi_eval_${user.name}_${currentMonthYear}` : 'kpi_eval_default';
+        }
+
+        function loadCurrentKpiInput() {
+            const savedKpi = JSON.parse(localStorage.getItem(getKpiStorageKey()));
+            if (savedKpi) {
+                document.getElementById('eval-stars').value = savedKpi.stars;
+                document.getElementById('eval-reviews').value = savedKpi.reviews;
+            } else {
+                document.getElementById('eval-stars').value = "3";
+                document.getElementById('eval-reviews').value = "";
+            }
+        }
+
+        function saveKpiEvaluation() {
+            const stars = parseInt(document.getElementById('eval-stars').value);
+            const reviews = parseInt(document.getElementById('eval-reviews').value) || 0;
+
+            const kpiData = { stars, reviews };
+            localStorage.setItem(getKpiStorageKey(), JSON.stringify(kpiData));
+            alert('Đã lưu thông tin đánh giá tháng này thành công!');
+        }
+
+        function checkAndResetMonth() {
+            const vnNow = getVnTime();
+            const currentMonthYear = `${vnNow.getMonth() + 1}/${vnNow.getFullYear()}`;
+            const lastSavedMonth = localStorage.getItem(getStorageKey() + '_month');
+
+            document.getElementById('lbl-current-month').innerText = currentMonthYear;
+
+            if (!lastSavedMonth) {
+                localStorage.setItem(getStorageKey() + '_month', currentMonthYear);
+            } else if (lastSavedMonth !== currentMonthYear) {
+                generateLastMonthReport(lastSavedMonth);
+                resetMonthlyData(currentMonthYear);
+            } else {
+                displayLastMonthReport();
+            }
+        }
+
+        function generateLastMonthReport(oldMonth) {
+            const user = JSON.parse(localStorage.getItem('current_user')) || { role: 'Lớp Trưởng' };
+            const attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            
+            const [oMonth, oYear] = oldMonth.split('/').map(Number);
+            const totalDaysInOldMonth = new Date(oYear, oMonth, 0).getDate();
+
+            let checkedDays = 0;
+            let absentDays = 0;
+
+            Object.values(attendanceData).forEach(val => {
+                if (val === 'present') checkedDays++;
+                if (val === 'absent') absentDays++;
+            });
+
+            let baseSalary = (user.role === 'Lớp Phó') ? 15000 : 10000;
+            
+            // Thưởng chuyên cần
+            let attendanceBonus = 0;
+            if (checkedDays === totalDaysInOldMonth && absentDays === 0) {
+                attendanceBonus = 2000;
+            }
+
+            // Lấy dữ liệu đánh giá của tháng cũ
+            const oldKpiKey = `kpi_eval_${user.name}_${oldMonth}`;
+            const kpiData = JSON.parse(localStorage.getItem(oldKpiKey)) || { stars: 3, reviews: 0 };
+
+            let adjustedBase = baseSalary;
+            let adjustmentText = "Không điều chỉnh";
+
+            // Kiểm tra điều kiện >= 20 lượt đánh giá
+            if (kpiData.reviews >= 20) {
+                if (kpiData.stars === 1) {
+                    adjustedBase = baseSalary * 0.5;
+                    adjustmentText = "Trừ 50% (⭐ 1)";
+                } else if (kpiData.stars === 2) {
+                    adjustedBase = baseSalary * 0.7;
+                    adjustmentText = "Trừ 30% (⭐ 2)";
+                } else if (kpiData.stars === 4) {
+                    adjustedBase = baseSalary * 1.2;
+                    adjustmentText = "Tăng 20% (⭐ 4)";
+                } else if (kpiData.stars === 5) {
+                    adjustedBase = baseSalary * 1.3;
+                    adjustmentText = "Tăng 30% (⭐ 5)";
+                } else {
+                    adjustmentText = "Bình thường (⭐ 3)";
+                }
+            } else {
+                adjustmentText = `Chưa đủ 20 lượt đánh giá (${kpiData.reviews}/20)`;
+            }
+
+            let totalSalary = adjustedBase + attendanceBonus;
+
+            let reportText = `Tháng ${oldMonth}: Có mặt <strong>${checkedDays}/${totalDaysInOldMonth} ngày</strong>, Vắng mặt <strong>${absentDays} ngày</strong>.<br>` +
+                             `- Đánh giá: <strong>${kpiData.reviews} lượt</strong> (${kpiData.stars} sao) -> ${adjustmentText}<br>` +
+                             `💰 <strong>Tổng lương nhận được: ${totalSalary.toLocaleString('vi-VN')} đ</strong> ` +
+                             `(Cơ bản/Đã điều chỉnh: ${adjustedBase.toLocaleString('vi-VN')} đ${attendanceBonus > 0 ? ' + Thưởng đủ ngày: 2.000 đ' : ''})`;
+            
+            localStorage.setItem(getReportStorageKey(), reportText);
+        }
+
+        function displayLastMonthReport() {
+            const report = localStorage.getItem(getReportStorageKey()) || "Chưa có báo cáo từ tháng trước.";
+            document.getElementById('report-content').innerHTML = report;
+        }
+
+        function resetMonthlyData(newMonth) {
+            localStorage.removeItem(getStorageKey());
+            localStorage.setItem(getStorageKey() + '_month', newMonth);
+            displayLastMonthReport();
+            loadCurrentKpiInput();
+        }
+
+        function autoMarkAbsentDays() {
+            const vnNow = getVnTime();
+            const currentDay = vnNow.getDate();
+            const currentMonth = vnNow.getMonth() + 1;
+            const currentYear = vnNow.getFullYear();
+
+            const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+            const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
+
+            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            let updated = false;
+
+            if (sMonth === currentMonth && sYear === currentYear) {
+                for (let d = 1; d < currentDay; d++) {
+                    if (!attendanceData[d]) {
+                        attendanceData[d] = 'absent';
+                        updated = true;
+                    }
+                }
+            }
+
+            if (updated) {
+                localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
+            }
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const vnNow = getVnTime();
+            const currentDay = vnNow.getDate();
+            const currentMonth = vnNow.getMonth() + 1;
+            const currentYear = vnNow.getFullYear();
+
+            const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+            const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
+
+            const totalDaysInMonth = new Date(sYear, sMonth, 0).getDate();
+            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            
+            let totalPresent = 0;
+            let totalAbsent = 0;
+
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const status = attendanceData[day]; 
+                
+                if (status === 'present') totalPresent++;
+                if (status === 'absent') totalAbsent++;
+
+                let boxClass = 'day-box';
+                let statusText = 'Chưa tới';
+                let isLocked = false;
+
+                const isPastDay = (sYear < currentYear) || 
+                                  (sYear === currentYear && sMonth < currentMonth) || 
+                                  (sYear === currentYear && sMonth === currentMonth && day < currentDay);
+
+                if (status === 'present') {
+                    boxClass += ' checked';
+                    statusText = '✓ Có mặt';
+                } else if (status === 'absent') {
+                    boxClass += ' absent';
+                    statusText = '❌ Vắng mặt';
+                    if (isPastDay) {
+                        isLocked = true;
+                        boxClass += ' locked';
+                    }
+                } else if (isPastDay) {
+                    isLocked = true;
+                    boxClass += ' locked';
+                    statusText = '❌ Vắng mặt';
+                }
+
+                const box = document.createElement('div');
+                box.className = boxClass;
+                box.innerHTML = `
+                    <span class="day-number">Ngày ${day}</span>
+                    <span class="day-status">${statusText}</span>
+                `;
+                
+                if (!isLocked) {
+                    box.onclick = function() {
+                        toggleDay(day);
+                    };
+                }
+
+                grid.appendChild(box);
+            }
+
+            document.getElementById('lbl-total-days').innerText = totalPresent;
+            document.getElementById('lbl-total-absent').innerText = totalAbsent;
+        }
+
+        function toggleDay(day) {
+            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            const currentStatus = attendanceData[day];
+
+            if (!currentStatus) {
+                attendanceData[day] = 'present';
+            } else if (currentStatus === 'present') {
+                delete attendanceData[day];
+            }
+
+            localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
+            renderCalendar();
+        }
+    </script>
+</body>
+</html>
