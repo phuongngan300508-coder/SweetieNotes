@@ -14,6 +14,7 @@
             --accent-blue: #4dabf7;
             --accent-pink: #ff8fab;
             --accent-red: #ff6b6b;
+            --accent-green: #20c997;
         }
 
         * {
@@ -169,6 +170,93 @@
 
         .reward-notice b {
             color: #0b7285;
+        }
+
+        /* Danh sách KPI Công Việc */
+        .task-section {
+            background: #f1f3f5;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .task-section h4 {
+            font-size: 14px;
+            color: #343a40;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-status-badge {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .task-status-badge.complete {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+
+        .task-status-badge.incomplete {
+            background: #ffe3e3;
+            color: #c92a2a;
+        }
+
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: #ffffff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .task-item:hover {
+            border-color: var(--accent-blue);
+        }
+
+        /* Ô nhiệm vụ khi được TÍCH ĐÃ HOÀN THÀNH -> Chuyển sang MÀU XANH LÁ */
+        .task-item.done {
+            background-color: #e6fcf5;
+            border-color: var(--accent-green);
+            box-shadow: 0 2px 5px rgba(32, 201, 151, 0.15);
+        }
+
+        .task-item input[type="checkbox"] {
+            margin-top: 3px;
+            cursor: pointer;
+            width: 17px;
+            height: 17px;
+            accent-color: var(--accent-green);
+        }
+
+        .task-item label {
+            font-size: 12.5px;
+            line-height: 1.4;
+            color: #495057;
+            cursor: pointer;
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .task-item.done label {
+            color: #0ca678;
+            font-weight: 600;
         }
 
         /* Khu vực nhập liệu KPI / Đánh giá cuối tháng */
@@ -390,6 +478,17 @@
                 <!-- Nội dung được cập nhật động theo chức vụ bằng JS -->
             </div>
 
+            <!-- DANH SÁCH CÔNG VIỆC CẦN LÀM (CHECKLIST KPI) -->
+            <div class="task-section">
+                <h4>
+                    📌 Bảng Nhiệm Vụ KPI Bắt Buộc Tháng Này
+                    <span id="task-completion-badge" class="task-status-badge incomplete">Đang thực hiện</span>
+                </h4>
+                <ul class="task-list" id="task-list-container">
+                    <!-- Danh sách nhiệm vụ load động theo chức vụ -->
+                </ul>
+            </div>
+
             <!-- Khu vực nhập đánh giá cuối tháng để xét thưởng/nâng lương -->
             <div class="kpi-section">
                 <h4>🎯 Đánh Giá Hiệu Quả & Xét Thưởng Cuối Tháng</h4>
@@ -443,6 +542,24 @@
     </div>
 
     <script>
+        // Cấu hình danh sách KPI nhiệm vụ theo từng chức vụ
+        const ROLE_KPI_TASKS = {
+            "Lớp Phó": [
+                { id: "lp_1", text: "Kiểm kê đầy đủ số tiền minigame của toàn bộ thành viên trong tháng." },
+                { id: "lp_2", text: "Hoàn thành báo cáo đúng hạn, nội dung đầy đủ và chi tiết." },
+                { id: "lp_3", text: "Số liệu báo cáo đảm bảo chính xác, minh bạch, không sai lệch." }
+            ],
+            "Lớp Trưởng": [
+                { id: "lt_1", text: "Cập nhật đầy đủ thông tin của tháng đó (tối thiểu 3 lần/tháng)." },
+                { id: "lt_2", text: "Nhắc nhở về game mới (cách 3 ngày/lần trong 1 tuần) hoặc Sự kiện (cách 2 ngày/lần)." },
+                { id: "lt_3", text: "Thông báo nhắc nhở khi sự kiện còn 3 ngày nữa hết hạn." },
+                { id: "lt_4", text: "Chủ động check thông tin tháng và leak thông tin khi có thông báo mới." },
+                { id: "lt_5", text: "Quản lý box tốt, hạn chế xảy ra tranh cãi." },
+                { id: "lt_6", text: "Quản lý nghiêm khắc luật box (đặc biệt không chat linh tinh ở box nhận thưởng & thông báo)." },
+                { id: "lt_7", text: "Trực tiếp phạt và báo cáo khi có người vi phạm." }
+            ]
+        };
+
         function getVnTime() {
             const now = new Date();
             const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -490,6 +607,7 @@
             checkAndResetMonth();
             autoMarkAbsentDays();
             renderCalendar();
+            renderTasks(user.role);
         }
 
         function updateRewardNotice(role) {
@@ -497,7 +615,7 @@
             const noticeBox = document.getElementById('reward-notice-box');
             noticeBox.innerHTML = `
                 📌 <b>Thông tin lương & thưởng của bạn (${role}):</b><br>
-                - Lương cơ bản: <b>${baseSalary}</b><br>
+                - Lương cơ bản: <b>${baseSalary}</b> (Bắt buộc hoàn thành 100% KPI nhiệm vụ trong tháng mới được nhận lương).<br>
                 - ⭐ Thưởng chuyên cần: Được <b>thưởng thêm 2.000 đ</b> nếu điểm danh đủ 100% tất cả các ngày.<br>
                 - 🎯 Thưởng đánh giá: Cần đạt tối thiểu <b>20 lượt đánh giá</b> để áp dụng hệ số sao (Tối đa +30%, Tối thiểu -50%).
             `;
@@ -543,6 +661,56 @@
             const vnNow = getVnTime();
             const currentMonthYear = `${vnNow.getMonth() + 1}/${vnNow.getFullYear()}`;
             return user ? `kpi_eval_${user.name}_${currentMonthYear}` : 'kpi_eval_default';
+        }
+
+        function getTaskStorageKey(monthYearStr) {
+            const user = JSON.parse(localStorage.getItem('current_user'));
+            const mStr = monthYearStr || `${getVnTime().getMonth() + 1}/${getVnTime().getFullYear()}`;
+            return user ? `kpi_tasks_${user.name}_${mStr}` : 'kpi_tasks_default';
+        }
+
+        /* Logic render và xử lý danh sách nhiệm vụ KPI */
+        function renderTasks(role) {
+            const container = document.getElementById('task-list-container');
+            container.innerHTML = '';
+
+            const tasks = ROLE_KPI_TASKS[role] || [];
+            const savedTaskState = JSON.parse(localStorage.getItem(getTaskStorageKey())) || {};
+
+            let completedCount = 0;
+
+            tasks.forEach(task => {
+                const isChecked = !!savedTaskState[task.id];
+                if (isChecked) completedCount++;
+
+                const li = document.createElement('li');
+                li.className = `task-item ${isChecked ? 'done' : ''}`;
+                
+                li.innerHTML = `
+                    <input type="checkbox" id="chk_${task.id}" ${isChecked ? 'checked' : ''} onchange="toggleTask('${task.id}')">
+                    <label for="chk_${task.id}">${task.text}</label>
+                `;
+
+                container.appendChild(li);
+            });
+
+            const badge = document.getElementById('task-completion-badge');
+            if (completedCount === tasks.length && tasks.length > 0) {
+                badge.className = 'task-status-badge complete';
+                badge.innerText = `Đã hoàn thành (${completedCount}/${tasks.length})`;
+            } else {
+                badge.className = 'task-status-badge incomplete';
+                badge.innerText = `Chưa hoàn thành (${completedCount}/${tasks.length})`;
+            }
+        }
+
+        function toggleTask(taskId) {
+            let savedTaskState = JSON.parse(localStorage.getItem(getTaskStorageKey())) || {};
+            savedTaskState[taskId] = !savedTaskState[taskId];
+            localStorage.setItem(getTaskStorageKey(), JSON.stringify(savedTaskState));
+
+            const user = JSON.parse(localStorage.getItem('current_user'));
+            renderTasks(user.role);
         }
 
         function loadCurrentKpiInput() {
@@ -597,8 +765,24 @@
                 if (val === 'absent') absentDays++;
             });
 
-            let baseSalary = (user.role === 'Lớp Phó') ? 15000 : 10000;
+            // Kiểm tra việc hoàn thành KPI công việc trong tháng cũ
+            const oldTaskKey = getTaskStorageKey(oldMonth);
+            const savedOldTasks = JSON.parse(localStorage.getItem(oldTaskKey)) || {};
+            const requiredTasks = ROLE_KPI_TASKS[user.role] || [];
             
+            let isKpiTaskPassed = requiredTasks.length > 0 && requiredTasks.every(t => !!savedOldTasks[t.id]);
+
+            let baseSalary = (user.role === 'Lớp Phó') ? 15000 : 10000;
+
+            if (!isKpiTaskPassed) {
+                // Không hoàn thành KPI -> Lương = 0
+                let reportText = `Tháng ${oldMonth}: Có mặt <strong>${checkedDays}/${totalDaysInOldMonth} ngày</strong>, Vắng mặt <strong>${absentDays} ngày</strong>.<br>` +
+                                 `⚠️ <strong>KẾT QUẢ KPI: KHÔNG ĐẠT</strong> (Chưa tích đủ danh sách công việc cần làm).<br>` +
+                                 `💰 <strong>Tổng lương nhận được: 0 đ</strong> (Không nhận lương do vi phạm/chưa hoàn thành KPI công việc).`;
+                localStorage.setItem(getReportStorageKey(), reportText);
+                return;
+            }
+
             // Thưởng chuyên cần
             let attendanceBonus = 0;
             if (checkedDays === totalDaysInOldMonth && absentDays === 0) {
@@ -636,6 +820,7 @@
             let totalSalary = adjustedBase + attendanceBonus;
 
             let reportText = `Tháng ${oldMonth}: Có mặt <strong>${checkedDays}/${totalDaysInOldMonth} ngày</strong>, Vắng mặt <strong>${absentDays} ngày</strong>.<br>` +
+                             `✅ <strong>KPI Công việc: ĐẠT 100%</strong>.<br>` +
                              `- Đánh giá: <strong>${kpiData.reviews} lượt</strong> (${kpiData.stars} sao) -> ${adjustmentText}<br>` +
                              `💰 <strong>Tổng lương nhận được: ${totalSalary.toLocaleString('vi-VN')} đ</strong> ` +
                              `(Cơ bản/Đã điều chỉnh: ${adjustedBase.toLocaleString('vi-VN')} đ${attendanceBonus > 0 ? ' + Thưởng đủ ngày: 2.000 đ' : ''})`;
