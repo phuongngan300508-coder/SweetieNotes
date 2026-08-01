@@ -384,15 +384,34 @@
             margin-bottom: 15px;
         }
 
-        .day-box {
-            background: #f8f9fa;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 8px 4px;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+        /* Điều chỉnh kích thước chữ và hiển thị trong ô điểm danh */
+.day-box {
+    background: #f8f9fa;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 6px 2px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    min-height: 55px;
+}
+
+.day-box .day-number {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.day-box .day-status {
+    font-size: 10px;
+    opacity: 0.9;
+    line-height: 1.2;
+}
+
 
         .day-box:hover {
             border-color: var(--accent-blue);
@@ -421,16 +440,6 @@
 
         .day-box.locked:hover {
             border-color: #ced4da;
-        }
-
-        .day-number {
-            font-size: 13px;
-            display: block;
-            margin-bottom: 3px;
-        }
-
-        .day-status {
-            font-size: 11px;
         }
 
         /* Phần Báo Cáo Tháng Trước */
@@ -473,6 +482,80 @@
             transform: translateY(-2px);
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
         }
+    
+            /* Giao diện Cô Giáo */
+        #teacher-screen {
+            display: none;
+        }
+
+        .teacher-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .teacher-tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #495057;
+            transition: 0.2s;
+        }
+
+        .teacher-tab-btn.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-pink));
+            color: white;
+            border-color: transparent;
+        }
+
+        .teacher-summary-card {
+            background: #e7f5ff;
+            border: 1px solid var(--accent-blue);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #1c7ed6;
+        }
+
+        .teacher-salary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        .teacher-salary-table th, .teacher-salary-table td {
+            border: 1px solid #dee2e6;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .teacher-salary-table th {
+            background: #f1f3f5;
+            color: #343a40;
+        }
+
+        .pay-input {
+            width: 90px;
+            padding: 4px 6px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            text-align: right;
+            font-size: 12px;
+        }
+
+        .pay-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: var(--accent-green);
+        }
+
     </style>
 </head>
 <body>
@@ -485,13 +568,15 @@
                 <label for="username">Họ và Tên:</label>
                 <input type="text" id="username" class="form-control" placeholder="Nhập tên của bạn..." oninput="checkExistingUserRole()">
             </div>
-            <div class="form-group">
+                        <div class="form-group">
                 <label for="role">Chức Vụ:</label>
                 <select id="role" class="form-control">
                     <option value="Lớp Trưởng">Lớp Trưởng (Lương cơ bản: 10.000đ)</option>
                     <option value="Lớp Phó">Lớp Phó (Lương cơ bản: 15.000đ)</option>
+                    <option value="Cô Giáo">Cô Giáo (Quản lý & Chi trả lương)</option>
                 </select>
             </div>
+
             <button class="btn" onclick="login()">Vào Hệ Thống</button>
         </div>
 
@@ -592,7 +677,56 @@
                 <p id="report-content">Đang tải báo cáo...</p>
             </div>
         </div>
+        
+        <!-- MÀN HÌNH CÔ GIÁO -->
+        <div id="teacher-screen">
+            <div class="header">
+                <div class="user-info">
+                    Xin chào, <span id="teacher-display-name"></span> (<span>Cô Giáo</span>)
+                </div>
+                <button class="logout-btn" onclick="logout()">Đăng Xuất</button>
+            </div>
+
+            <div class="teacher-tabs">
+                <button class="teacher-tab-btn active" id="tab-btn-lt" onclick="switchTeacherTab('Lớp Trưởng')">📋 Quản Lý Lương: Lớp Trưởng</button>
+                <button class="teacher-tab-btn" id="tab-btn-lp" onclick="switchTeacherTab('Lớp Phó')">📋 Quản Lý Lương: Lớp Phó</button>
+            </div>
+
+                        <div class="teacher-summary-card">
+                <div style="margin-bottom: 8px; color: #343a40; font-size: 15px;">💰 <b>Tổng quát chi trả toàn lớp:</b></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>- Lớp Trưởng:</span>
+                    <strong id="lbl-total-lt" style="color: #0b7285;">0 đ</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>- Lớp Phó:</span>
+                    <strong id="lbl-total-lp" style="color: #0b7285;">0 đ</strong>
+                </div>
+                <hr style="border: 0; border-top: 1px dashed #74c0fc; margin: 10px 0;">
+                <div style="display: flex; justify-content: space-between; font-size: 16px;">
+                    <span style="color: #c92a2a;">🔥 <b>TỔNG CỘNG:</b></span>
+                    <strong id="lbl-total-both" style="color: #c92a2a;">0 đ</strong>
+                </div>
+            </div>
+
+
+            <table class="teacher-salary-table">
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">Tháng</th>
+                        <th style="width: 32%;">Số Tiền Phát (đ)</th>
+                        <th style="width: 25%;">Trạng Thái</th>
+                        <th style="width: 25%;">Đánh Dấu</th>
+                    </tr>
+                </thead>
+                <tbody id="teacher-table-body">
+                    <!-- Dữ liệu 12 tháng được render động bằng JS -->
+                </tbody>
+            </table>
+        </div>
     </div>
+
+            
 
     <script>
         const ROLE_KPI_TASKS = {
@@ -679,29 +813,41 @@
             }
         }
 
-        function logout() {
+                function logout() {
             localStorage.removeItem('current_user');
             document.getElementById('main-screen').style.display = 'none';
+            document.getElementById('teacher-screen').style.display = 'none';
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('username').value = '';
             document.getElementById('role').disabled = false;
         }
 
-        function showMainScreen(user) {
+
+                function showMainScreen(user) {
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('main-screen').style.display = 'block';
-            document.getElementById('display-name').innerText = user.name;
-            document.getElementById('display-role').innerText = user.role;
 
-            updateRewardNotice(user.role);
-            updateSalaryTable(user.role);
-            loadCurrentKpiInput();
+            if (user.role === 'Cô Giáo') {
+                document.getElementById('main-screen').style.display = 'none';
+                document.getElementById('teacher-screen').style.display = 'block';
+                document.getElementById('teacher-display-name').innerText = user.name;
+                switchTeacherTab('Lớp Trưởng');
+            } else {
+                document.getElementById('teacher-screen').style.display = 'none';
+                document.getElementById('main-screen').style.display = 'block';
+                document.getElementById('display-name').innerText = user.name;
+                document.getElementById('display-role').innerText = user.role;
 
-            checkAndResetMonth();
-            autoMarkAbsentDays();
-            renderCalendar();
-            renderTasks(user.role);
+                updateRewardNotice(user.role);
+                updateSalaryTable(user.role);
+                loadCurrentKpiInput();
+
+                checkAndResetMonth();
+                autoMarkAbsentDays();
+                renderCalendar();
+                renderTasks(user.role);
+            }
         }
+
 
         function updateRewardNotice(role) {
             let baseSalary = (role === 'Lớp Phó') ? '15.000 đ' : '10.000 đ';
@@ -1113,6 +1259,102 @@
             localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
             renderCalendar();
         }
+    
+            // ================= XỬ LÝ LOGIC DÀNH CHO CÔ GIÁO =================
+        let currentTeacherTabRole = 'Lớp Trưởng';
+
+        function getTeacherSalaryStorageKey(role) {
+            const roleKey = role === 'Lớp Trưởng' ? 'lt' : 'lp';
+            return `teacher_paid_records_${roleKey}`;
+        }
+
+                function switchTeacherTab(role) {
+            currentTeacherTabRole = role;
+            
+            document.getElementById('tab-btn-lt').classList.toggle('active', role === 'Lớp Trưởng');
+            document.getElementById('tab-btn-lp').classList.toggle('active', role === 'Lớp Phó');
+
+            renderTeacherTable();
+        }
+
+        // Hàm mới: Tính tổng tiền chi trả cho cả 2 chức vụ
+        function updateTotalTeacherSummary() {
+            // Tính tổng Lớp Trưởng
+            const ltData = JSON.parse(localStorage.getItem('teacher_paid_records_lt')) || {};
+            let totalLt = 0;
+            Object.values(ltData).forEach(record => {
+                if (record.paid) totalLt += Number(record.amount || 0);
+            });
+
+            // Tính tổng Lớp Phó
+            const lpData = JSON.parse(localStorage.getItem('teacher_paid_records_lp')) || {};
+            let totalLp = 0;
+            Object.values(lpData).forEach(record => {
+                if (record.paid) totalLp += Number(record.amount || 0);
+            });
+
+            const totalBoth = totalLt + totalLp;
+
+            // Hiển thị ra giao diện
+            document.getElementById('lbl-total-lt').innerText = totalLt.toLocaleString('vi-VN') + ' đ';
+            document.getElementById('lbl-total-lp').innerText = totalLp.toLocaleString('vi-VN') + ' đ';
+            document.getElementById('lbl-total-both').innerText = totalBoth.toLocaleString('vi-VN') + ' đ';
+        }
+
+        function renderTeacherTable() {
+            const tbody = document.getElementById('teacher-table-body');
+            tbody.innerHTML = '';
+
+            const paidData = JSON.parse(localStorage.getItem(getTeacherSalaryStorageKey(currentTeacherTabRole))) || {};
+            const vnNow = getVnTime();
+            const currentYear = vnNow.getFullYear();
+
+            for (let month = 1; month <= 12; month++) {
+                const monthKey = `${month}/${currentYear}`;
+                const record = paidData[monthKey] || { amount: 0, paid: false };
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>T${month}/${currentYear}</b></td>
+                    <td>
+                        <input type="number" class="pay-input" id="input_pay_${month}" value="${record.amount || ''}" placeholder="0" min="0" onchange="saveTeacherPaymentRecord(${month})">
+                    </td>
+                    <td>
+                        <span style="color: ${record.paid ? '#2b8a3e' : '#c92a2a'}; font-weight: bold;">
+                            ${record.paid ? '✓ Đã trả' : '⏳ Chưa trả'}
+                        </span>
+                    </td>
+                    <td>
+                        <input type="checkbox" class="pay-checkbox" id="chk_pay_${month}" ${record.paid ? 'checked' : ''} onchange="saveTeacherPaymentRecord(${month})">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            // Gọi hàm tính tổng mới ở cuối mỗi lần render bảng
+            updateTotalTeacherSummary();
+        }
+
+
+        function saveTeacherPaymentRecord(month) {
+            const vnNow = getVnTime();
+            const currentYear = vnNow.getFullYear();
+            const monthKey = `${month}/${currentYear}`;
+
+            const amountInput = document.getElementById(`input_pay_${month}`).value;
+            const isPaid = document.getElementById(`chk_pay_${month}`).checked;
+
+            let paidData = JSON.parse(localStorage.getItem(getTeacherSalaryStorageKey(currentTeacherTabRole))) || {};
+
+            paidData[monthKey] = {
+                amount: amountInput ? parseInt(amountInput) : 0,
+                paid: isPaid
+            };
+
+            localStorage.setItem(getTeacherSalaryStorageKey(currentTeacherTabRole), JSON.stringify(paidData));
+            renderTeacherTable();
+        }
+
     </script>
 </body>
 </html>
