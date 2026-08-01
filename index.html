@@ -230,7 +230,6 @@
             border-color: var(--accent-blue);
         }
 
-        /* Ô nhiệm vụ khi được TÍCH ĐÃ HOÀN THÀNH -> Chuyển sang MÀU XANH LÁ */
         .task-item.done {
             background-color: #e6fcf5;
             border-color: var(--accent-green);
@@ -376,7 +375,6 @@
             border-color: var(--accent-blue);
         }
 
-        /* Các trạng thái ngày */
         .day-box.checked {
             background: var(--primary-blue);
             border-color: var(--accent-blue);
@@ -390,7 +388,6 @@
             color: #c92a2a;
         }
 
-        /* Khóa ngày đã qua bị tự động đánh vắng */
         .day-box.locked {
             background: #f1f3f5;
             border-color: #ced4da;
@@ -432,6 +429,27 @@
             font-size: 13px;
             line-height: 1.5;
         }
+    
+        /* Nút liên kết xem đánh giá */
+        .btn-link-eval {
+            display: inline-block;
+            background: linear-gradient(135deg, #4285f4, #34a853);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-link-eval:hover {
+            opacity: 0.95;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
     </style>
 </head>
 <body>
@@ -442,7 +460,7 @@
             <h2>Đăng Nhập Hệ Thống Cán Bộ Lớp</h2>
             <div class="form-group">
                 <label for="username">Họ và Tên:</label>
-                <input type="text" id="username" class="form-control" placeholder="Nhập tên của bạn...">
+                <input type="text" id="username" class="form-control" placeholder="Nhập tên của bạn..." oninput="checkExistingUserRole()">
             </div>
             <div class="form-group">
                 <label for="role">Chức Vụ:</label>
@@ -478,6 +496,13 @@
                 <!-- Nội dung được cập nhật động theo chức vụ bằng JS -->
             </div>
 
+            <!-- Nút xem đánh giá tương ứng theo chức vụ -->
+            <div id="eval-link-container" style="text-align: center;">
+                <a id="btn-eval-link" class="btn-link-eval" href="#" target="_blank" rel="noopener noreferrer">
+                    🔗 Xem Kết Quả Đánh Giá
+                </a>
+            </div>
+            
             <!-- DANH SÁCH CÔNG VIỆC CẦN LÀM (CHECKLIST KPI) -->
             <div class="task-section">
                 <h4>
@@ -542,7 +567,6 @@
     </div>
 
     <script>
-        // Cấu hình danh sách KPI nhiệm vụ theo từng chức vụ
         const ROLE_KPI_TASKS = {
             "Lớp Phó": [
                 { id: "lp_1", text: "Kiểm kê đầy đủ số tiền minigame của toàn bộ thành viên trong tháng." },
@@ -560,6 +584,11 @@
             ]
         };
 
+        const EVAL_LINKS = {
+            "Lớp Trưởng": "https://docs.google.com/forms/d/1i73y-p7zGPqEJWrlE7zRc5bUmtElu02P3qQZPNOovI8/edit",
+            "Lớp Phó": "https://docs.google.com/forms/d/13wU1wqpiS_gsGJY3b-EKWUYFNi6wcTWSwF4kOWPPcZo/edit"
+        };
+
         function getVnTime() {
             const now = new Date();
             const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -573,18 +602,55 @@
             }
         };
 
-        function login() {
-            const name = document.getElementById('username').value.trim();
-            const role = document.getElementById('role').value;
+        // Lấy danh sách tài khoản đã được đăng ký từ trước
+        function getUserRegistry() {
+            return JSON.parse(localStorage.getItem('user_roles_registry')) || {};
+        }
 
-            if (!name) {
+        // Kiểm tra và khóa chọn chức vụ nếu tên đã tồn tại
+        function checkExistingUserRole() {
+            const nameInput = document.getElementById('username').value.trim();
+            const roleSelect = document.getElementById('role');
+            const registry = getUserRegistry();
+
+            if (nameInput && registry[nameInput.toLowerCase()]) {
+                roleSelect.value = registry[nameInput.toLowerCase()];
+                roleSelect.disabled = true;
+            } else {
+                roleSelect.disabled = false;
+            }
+        }
+
+        function login() {
+            const nameInput = document.getElementById('username').value.trim();
+            let roleInput = document.getElementById('role').value;
+
+            if (!nameInput) {
                 alert('Vui lòng nhập tên của bạn!');
                 return;
             }
 
-            const user = { name, role };
-            localStorage.setItem('current_user', JSON.stringify(user));
-            showMainScreen(user);
+            const registry = getUserRegistry();
+            const lowerName = nameInput.toLowerCase();
+
+            // Nếu người dùng đã từng tồn tại -> Lấy đúng tên chuẩn và chức vụ đã lưu
+            if (registry[lowerName]) {
+                const existingUser = registry[lowerName];
+                const user = { name: existingUser.originalName, role: existingUser.role };
+                localStorage.setItem('current_user', JSON.stringify(user));
+                showMainScreen(user);
+            } else {
+                // Nếu là người dùng mới -> Lưu thông tin chức vụ vào Registry
+                registry[lowerName] = {
+                    originalName: nameInput,
+                    role: roleInput
+                };
+                localStorage.setItem('user_roles_registry', JSON.stringify(registry));
+
+                const user = { name: nameInput, role: roleInput };
+                localStorage.setItem('current_user', JSON.stringify(user));
+                showMainScreen(user);
+            }
         }
 
         function logout() {
@@ -592,6 +658,7 @@
             document.getElementById('main-screen').style.display = 'none';
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('username').value = '';
+            document.getElementById('role').disabled = false;
         }
 
         function showMainScreen(user) {
@@ -619,6 +686,12 @@
                 - ⭐ Thưởng chuyên cần: Được <b>thưởng thêm 2.000 đ</b> nếu điểm danh đủ 100% tất cả các ngày.<br>
                 - 🎯 Thưởng đánh giá: Cần đạt tối thiểu <b>20 lượt đánh giá</b> để áp dụng hệ số sao (Tối đa +30%, Tối thiểu -50%).
             `;
+
+            const evalBtn = document.getElementById('btn-eval-link');
+            if (EVAL_LINKS[role]) {
+                evalBtn.href = EVAL_LINKS[role];
+                evalBtn.innerText = `🔗 Xem Kết Quả Đánh Giá (${role})`;
+            }
         }
 
         function updateSalaryTable(role) {
@@ -648,28 +721,27 @@
 
         function getStorageKey() {
             const user = JSON.parse(localStorage.getItem('current_user'));
-            return user ? `personal_attendance_${user.name}` : 'personal_attendance_default';
+            return user ? `personal_attendance_${user.name.toLowerCase()}` : 'personal_attendance_default';
         }
 
         function getReportStorageKey() {
             const user = JSON.parse(localStorage.getItem('current_user'));
-            return user ? `personal_report_${user.name}` : 'personal_report_default';
+            return user ? `personal_report_${user.name.toLowerCase()}` : 'personal_report_default';
         }
 
         function getKpiStorageKey() {
             const user = JSON.parse(localStorage.getItem('current_user'));
             const vnNow = getVnTime();
             const currentMonthYear = `${vnNow.getMonth() + 1}/${vnNow.getFullYear()}`;
-            return user ? `kpi_eval_${user.name}_${currentMonthYear}` : 'kpi_eval_default';
+            return user ? `kpi_eval_${user.name.toLowerCase()}_${currentMonthYear}` : 'kpi_eval_default';
         }
 
         function getTaskStorageKey(monthYearStr) {
             const user = JSON.parse(localStorage.getItem('current_user'));
             const mStr = monthYearStr || `${getVnTime().getMonth() + 1}/${getVnTime().getFullYear()}`;
-            return user ? `kpi_tasks_${user.name}_${mStr}` : 'kpi_tasks_default';
+            return user ? `kpi_tasks_${user.name.toLowerCase()}_${mStr}` : 'kpi_tasks_default';
         }
 
-        /* Logic render và xử lý danh sách nhiệm vụ KPI */
         function renderTasks(role) {
             const container = document.getElementById('task-list-container');
             container.innerHTML = '';
@@ -751,7 +823,7 @@
         }
 
         function generateLastMonthReport(oldMonth) {
-            const user = JSON.parse(localStorage.getItem('current_user')) || { role: 'Lớp Trưởng' };
+            const user = JSON.parse(localStorage.getItem('current_user')) || { name: 'default', role: 'Lớp Trưởng' };
             const attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
             
             const [oMonth, oYear] = oldMonth.split('/').map(Number);
@@ -765,7 +837,6 @@
                 if (val === 'absent') absentDays++;
             });
 
-            // Kiểm tra việc hoàn thành KPI công việc trong tháng cũ
             const oldTaskKey = getTaskStorageKey(oldMonth);
             const savedOldTasks = JSON.parse(localStorage.getItem(oldTaskKey)) || {};
             const requiredTasks = ROLE_KPI_TASKS[user.role] || [];
@@ -775,7 +846,6 @@
             let baseSalary = (user.role === 'Lớp Phó') ? 15000 : 10000;
 
             if (!isKpiTaskPassed) {
-                // Không hoàn thành KPI -> Lương = 0
                 let reportText = `Tháng ${oldMonth}: Có mặt <strong>${checkedDays}/${totalDaysInOldMonth} ngày</strong>, Vắng mặt <strong>${absentDays} ngày</strong>.<br>` +
                                  `⚠️ <strong>KẾT QUẢ KPI: KHÔNG ĐẠT</strong> (Chưa tích đủ danh sách công việc cần làm).<br>` +
                                  `💰 <strong>Tổng lương nhận được: 0 đ</strong> (Không nhận lương do vi phạm/chưa hoàn thành KPI công việc).`;
@@ -783,20 +853,17 @@
                 return;
             }
 
-            // Thưởng chuyên cần
             let attendanceBonus = 0;
             if (checkedDays === totalDaysInOldMonth && absentDays === 0) {
                 attendanceBonus = 2000;
             }
 
-            // Lấy dữ liệu đánh giá của tháng cũ
-            const oldKpiKey = `kpi_eval_${user.name}_${oldMonth}`;
+            const oldKpiKey = `kpi_eval_${user.name.toLowerCase()}_${oldMonth}`;
             const kpiData = JSON.parse(localStorage.getItem(oldKpiKey)) || { stars: 3, reviews: 0 };
 
             let adjustedBase = baseSalary;
             let adjustmentText = "Không điều chỉnh";
 
-            // Kiểm tra điều kiện >= 20 lượt đánh giá
             if (kpiData.reviews >= 20) {
                 if (kpiData.stars === 1) {
                     adjustedBase = baseSalary * 0.5;
@@ -867,118 +934,112 @@
         }
 
         function renderCalendar() {
-    const grid = document.getElementById('calendar-grid');
-    grid.innerHTML = '';
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
 
-    const vnNow = getVnTime();
-    const currentDay = vnNow.getDate();
-    const currentMonth = vnNow.getMonth() + 1;
-    const currentYear = vnNow.getFullYear();
+            const vnNow = getVnTime();
+            const currentDay = vnNow.getDate();
+            const currentMonth = vnNow.getMonth() + 1;
+            const currentYear = vnNow.getFullYear();
 
-    const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
-    const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
+            const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+            const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
 
-    const totalDaysInMonth = new Date(sYear, sMonth, 0).getDate();
-    let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
-    
-    let totalPresent = 0;
-    let totalAbsent = 0;
+            const totalDaysInMonth = new Date(sYear, sMonth, 0).getDate();
+            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            
+            let totalPresent = 0;
+            let totalAbsent = 0;
 
-    for (let day = 1; day <= totalDaysInMonth; day++) {
-        const status = attendanceData[day]; 
-        
-        if (status === 'present') totalPresent++;
-        if (status === 'absent') totalAbsent++;
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const status = attendanceData[day]; 
+                
+                if (status === 'present') totalPresent++;
+                if (status === 'absent') totalAbsent++;
 
-        let boxClass = 'day-box';
-        let statusText = '⏳ Chưa tới';
-        let isClickable = false;
+                let boxClass = 'day-box';
+                let statusText = '⏳ Chưa tới';
+                let isClickable = false;
 
-        const isPastDay = (sYear < currentYear) || 
-                          (sYear === currentYear && sMonth < currentMonth) || 
-                          (sYear === currentYear && sMonth === currentMonth && day < currentDay);
+                const isPastDay = (sYear < currentYear) || 
+                                  (sYear === currentYear && sMonth < currentMonth) || 
+                                  (sYear === currentYear && sMonth === currentMonth && day < currentDay);
 
-        const isToday = (sYear === currentYear && sMonth === currentMonth && day === currentDay);
-        const isFutureDay = (sYear > currentYear) || 
-                            (sYear === currentYear && sMonth > currentMonth) || 
-                            (sYear === currentYear && sMonth === currentMonth && day > currentDay);
+                const isToday = (sYear === currentYear && sMonth === currentMonth && day === currentDay);
+                const isFutureDay = (sYear > currentYear) || 
+                                    (sYear === currentYear && sMonth > currentMonth) || 
+                                    (sYear === currentYear && sMonth === currentMonth && day > currentDay);
 
-        if (status === 'present') {
-            boxClass += ' checked';
-            statusText = '✓ Có mặt';
-        } else if (status === 'absent') {
-            boxClass += ' absent locked';
-            statusText = '❌ Vắng mặt';
-        } else if (isPastDay) {
-            boxClass += ' locked';
-            statusText = '❌ Vắng mặt';
-        } else if (isToday) {
-            // Ngày hôm nay nhưng chưa bấm điểm danh
-            statusText = '📌 Điểm danh';
-        } else if (isFutureDay) {
-            boxClass += ' locked';
-            statusText = '⏳ Chưa tới';
+                if (status === 'present') {
+                    boxClass += ' checked';
+                    statusText = '✓ Có mặt';
+                } else if (status === 'absent') {
+                    boxClass += ' absent locked';
+                    statusText = '❌ Vắng mặt';
+                } else if (isPastDay) {
+                    boxClass += ' locked';
+                    statusText = '❌ Vắng mặt';
+                } else if (isToday) {
+                    statusText = '📌 Điểm danh';
+                } else if (isFutureDay) {
+                    boxClass += ' locked';
+                    statusText = '⏳ Chưa tới';
+                }
+
+                if (isToday) {
+                    isClickable = true;
+                }
+
+                const box = document.createElement('div');
+                box.className = boxClass;
+                box.innerHTML = `
+                    <span class="day-number">Ngày ${day}</span>
+                    <span class="day-status">${statusText}</span>
+                `;
+                
+                if (isClickable) {
+                    box.onclick = function() {
+                        toggleDay(day);
+                    };
+                }
+
+                grid.appendChild(box);
+            }
+
+            document.getElementById('lbl-total-days').innerText = totalPresent;
+            document.getElementById('lbl-total-absent').innerText = totalAbsent;
         }
-
-        // Chỉ cho phép bấm điểm danh đối với ngày HÔM NAY (khi chưa bị đánh vắng/khóa)
-        if (isToday) {
-            isClickable = true;
-        }
-
-        const box = document.createElement('div');
-        box.className = boxClass;
-        box.innerHTML = `
-            <span class="day-number">Ngày ${day}</span>
-            <span class="day-status">${statusText}</span>
-        `;
-        
-        if (isClickable) {
-            box.onclick = function() {
-                toggleDay(day);
-            };
-        }
-
-        grid.appendChild(box);
-    }
-
-    document.getElementById('lbl-total-days').innerText = totalPresent;
-    document.getElementById('lbl-total-absent').innerText = totalAbsent;
-}
-
-
 
         function toggleDay(day) {
-    const vnNow = getVnTime();
-    const currentDay = vnNow.getDate();
-    const currentMonth = vnNow.getMonth() + 1;
-    const currentYear = vnNow.getFullYear();
+            const vnNow = getVnTime();
+            const currentDay = vnNow.getDate();
+            const currentMonth = vnNow.getMonth() + 1;
+            const currentYear = vnNow.getFullYear();
 
-    const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
-    const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
+            const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+            const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
 
-    // Chặn hoàn toàn nếu cố tình gọi hàm toggleDay đối với ngày trong tương lai
-    const isFutureDay = (sYear > currentYear) || 
-                        (sYear === currentYear && sMonth > currentMonth) || 
-                        (sYear === currentYear && sMonth === currentMonth && day > currentDay);
+            const isFutureDay = (sYear > currentYear) || 
+                                (sYear === currentYear && sMonth > currentMonth) || 
+                                (sYear === currentYear && sMonth === currentMonth && day > currentDay);
 
-    if (isFutureDay) {
-        alert("Chưa đến ngày này, bạn không thể điểm danh trước!");
-        return;
-    }
+            if (isFutureDay) {
+                alert("Chưa đến ngày này, bạn không thể điểm danh trước!");
+                return;
+            }
 
-    let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
-    const currentStatus = attendanceData[day];
+            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+            const currentStatus = attendanceData[day];
 
-    if (!currentStatus) {
-        attendanceData[day] = 'present';
-    } else if (currentStatus === 'present') {
-        delete attendanceData[day];
-    }
+            if (!currentStatus) {
+                attendanceData[day] = 'present';
+            } else if (currentStatus === 'present') {
+                delete attendanceData[day];
+            }
 
-    localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
-    renderCalendar();
-}
-
+            localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
+            renderCalendar();
+        }
     </script>
 </body>
 </html>
