@@ -867,86 +867,118 @@
         }
 
         function renderCalendar() {
-            const grid = document.getElementById('calendar-grid');
-            grid.innerHTML = '';
+    const grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
 
-            const vnNow = getVnTime();
-            const currentDay = vnNow.getDate();
-            const currentMonth = vnNow.getMonth() + 1;
-            const currentYear = vnNow.getFullYear();
+    const vnNow = getVnTime();
+    const currentDay = vnNow.getDate();
+    const currentMonth = vnNow.getMonth() + 1;
+    const currentYear = vnNow.getFullYear();
 
-            const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
-            const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
+    const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+    const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
 
-            const totalDaysInMonth = new Date(sYear, sMonth, 0).getDate();
-            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
-            
-            let totalPresent = 0;
-            let totalAbsent = 0;
+    const totalDaysInMonth = new Date(sYear, sMonth, 0).getDate();
+    let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+    
+    let totalPresent = 0;
+    let totalAbsent = 0;
 
-            for (let day = 1; day <= totalDaysInMonth; day++) {
-                const status = attendanceData[day]; 
-                
-                if (status === 'present') totalPresent++;
-                if (status === 'absent') totalAbsent++;
+    for (let day = 1; day <= totalDaysInMonth; day++) {
+        const status = attendanceData[day]; 
+        
+        if (status === 'present') totalPresent++;
+        if (status === 'absent') totalAbsent++;
 
-                let boxClass = 'day-box';
-                let statusText = 'Chưa tới';
-                let isLocked = false;
+        let boxClass = 'day-box';
+        let statusText = '⏳ Chưa tới';
+        let isClickable = false;
 
-                const isPastDay = (sYear < currentYear) || 
-                                  (sYear === currentYear && sMonth < currentMonth) || 
-                                  (sYear === currentYear && sMonth === currentMonth && day < currentDay);
+        const isPastDay = (sYear < currentYear) || 
+                          (sYear === currentYear && sMonth < currentMonth) || 
+                          (sYear === currentYear && sMonth === currentMonth && day < currentDay);
 
-                if (status === 'present') {
-                    boxClass += ' checked';
-                    statusText = '✓ Có mặt';
-                } else if (status === 'absent') {
-                    boxClass += ' absent';
-                    statusText = '❌ Vắng mặt';
-                    if (isPastDay) {
-                        isLocked = true;
-                        boxClass += ' locked';
-                    }
-                } else if (isPastDay) {
-                    isLocked = true;
-                    boxClass += ' locked';
-                    statusText = '❌ Vắng mặt';
-                }
+        const isToday = (sYear === currentYear && sMonth === currentMonth && day === currentDay);
+        const isFutureDay = (sYear > currentYear) || 
+                            (sYear === currentYear && sMonth > currentMonth) || 
+                            (sYear === currentYear && sMonth === currentMonth && day > currentDay);
 
-                const box = document.createElement('div');
-                box.className = boxClass;
-                box.innerHTML = `
-                    <span class="day-number">Ngày ${day}</span>
-                    <span class="day-status">${statusText}</span>
-                `;
-                
-                if (!isLocked) {
-                    box.onclick = function() {
-                        toggleDay(day);
-                    };
-                }
-
-                grid.appendChild(box);
-            }
-
-            document.getElementById('lbl-total-days').innerText = totalPresent;
-            document.getElementById('lbl-total-absent').innerText = totalAbsent;
+        if (status === 'present') {
+            boxClass += ' checked';
+            statusText = '✓ Có mặt';
+        } else if (status === 'absent') {
+            boxClass += ' absent locked';
+            statusText = '❌ Vắng mặt';
+        } else if (isPastDay) {
+            boxClass += ' locked';
+            statusText = '❌ Vắng mặt';
+        } else if (isToday) {
+            // Ngày hôm nay nhưng chưa bấm điểm danh
+            statusText = '📌 Điểm danh';
+        } else if (isFutureDay) {
+            boxClass += ' locked';
+            statusText = '⏳ Chưa tới';
         }
+
+        // Chỉ cho phép bấm điểm danh đối với ngày HÔM NAY (khi chưa bị đánh vắng/khóa)
+        if (isToday) {
+            isClickable = true;
+        }
+
+        const box = document.createElement('div');
+        box.className = boxClass;
+        box.innerHTML = `
+            <span class="day-number">Ngày ${day}</span>
+            <span class="day-status">${statusText}</span>
+        `;
+        
+        if (isClickable) {
+            box.onclick = function() {
+                toggleDay(day);
+            };
+        }
+
+        grid.appendChild(box);
+    }
+
+    document.getElementById('lbl-total-days').innerText = totalPresent;
+    document.getElementById('lbl-total-absent').innerText = totalAbsent;
+}
+
+
 
         function toggleDay(day) {
-            let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
-            const currentStatus = attendanceData[day];
+    const vnNow = getVnTime();
+    const currentDay = vnNow.getDate();
+    const currentMonth = vnNow.getMonth() + 1;
+    const currentYear = vnNow.getFullYear();
 
-            if (!currentStatus) {
-                attendanceData[day] = 'present';
-            } else if (currentStatus === 'present') {
-                delete attendanceData[day];
-            }
+    const savedMonthStr = localStorage.getItem(getStorageKey() + '_month') || `${currentMonth}/${currentYear}`;
+    const [sMonth, sYear] = savedMonthStr.split('/').map(Number);
 
-            localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
-            renderCalendar();
-        }
+    // Chặn hoàn toàn nếu cố tình gọi hàm toggleDay đối với ngày trong tương lai
+    const isFutureDay = (sYear > currentYear) || 
+                        (sYear === currentYear && sMonth > currentMonth) || 
+                        (sYear === currentYear && sMonth === currentMonth && day > currentDay);
+
+    if (isFutureDay) {
+        alert("Chưa đến ngày này, bạn không thể điểm danh trước!");
+        return;
+    }
+
+    let attendanceData = JSON.parse(localStorage.getItem(getStorageKey())) || {};
+    const currentStatus = attendanceData[day];
+
+    if (!currentStatus) {
+        attendanceData[day] = 'present';
+    } else if (currentStatus === 'present') {
+        delete attendanceData[day];
+    }
+
+    localStorage.setItem(getStorageKey(), JSON.stringify(attendanceData));
+    renderCalendar();
+}
+
     </script>
 </body>
 </html>
