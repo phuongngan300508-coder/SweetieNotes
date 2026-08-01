@@ -268,9 +268,20 @@
         }
 
         .kpi-section h4 {
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             color: #c92a2a;
             font-size: 14px;
+        }
+
+        .kpi-warning-box {
+            background: #fff3bf;
+            border: 1px solid #ffe066;
+            color: #d9480f;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            line-height: 1.4;
+            margin-bottom: 12px;
         }
 
         .kpi-row {
@@ -302,6 +313,12 @@
             outline: none;
         }
 
+        .kpi-field input:disabled, .kpi-field select:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+            color: #6c757d;
+        }
+
         .kpi-btn {
             background: #fa5252;
             color: white;
@@ -313,10 +330,16 @@
             cursor: pointer;
             width: 100%;
             margin-top: 5px;
+            transition: background 0.2s;
         }
 
-        .kpi-btn:hover {
+        .kpi-btn:hover:not(:disabled) {
             opacity: 0.9;
+        }
+
+        .kpi-btn:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
         }
 
         /* Bảng Thống Kê Công Thức & Minh Họa */
@@ -517,6 +540,11 @@
             <!-- Khu vực nhập đánh giá cuối tháng để xét thưởng/nâng lương -->
             <div class="kpi-section">
                 <h4>🎯 Đánh Giá Hiệu Quả & Xét Thưởng Cuối Tháng</h4>
+                <div class="kpi-warning-box">
+                    ⚠️ <b>LƯU Ý QUAN TRỌNG:</b><br>
+                    - Mỗi tháng bạn <b>chỉ được nhập đúng 1 lần</b>. Nên nhập vào <b>ngày cuối cùng của tháng</b> để có số liệu chính xác nhất.<br>
+                    - Lượt nhập <b>không cộng dồn</b> qua các tháng. Sau khi lưu, thông tin sẽ bị khóa và không thể sửa đổi!
+                </div>
                 <div class="kpi-row">
                     <div class="kpi-field">
                         <label for="eval-stars">Mức độ hoàn thành (Sao):</label>
@@ -533,7 +561,7 @@
                         <input type="number" id="eval-reviews" min="0" placeholder="Nhập số lượt...">
                     </div>
                 </div>
-                <button class="kpi-btn" onclick="saveKpiEvaluation()">Lưu Đánh Giá Tháng Này</button>
+                <button class="kpi-btn" id="btn-save-kpi" onclick="saveKpiEvaluation()">Lưu Đánh Giá Tháng Này (Chỉ 1 Lần)</button>
             </div>
 
             <!-- Bảng Thống Kê Công Thức & Minh Họa Thực Tế -->
@@ -614,7 +642,7 @@
             const registry = getUserRegistry();
 
             if (nameInput && registry[nameInput.toLowerCase()]) {
-                roleSelect.value = registry[nameInput.toLowerCase()];
+                roleSelect.value = registry[nameInput.toLowerCase()].role;
                 roleSelect.disabled = true;
             } else {
                 roleSelect.disabled = false;
@@ -633,14 +661,12 @@
             const registry = getUserRegistry();
             const lowerName = nameInput.toLowerCase();
 
-            // Nếu người dùng đã từng tồn tại -> Lấy đúng tên chuẩn và chức vụ đã lưu
             if (registry[lowerName]) {
                 const existingUser = registry[lowerName];
                 const user = { name: existingUser.originalName, role: existingUser.role };
                 localStorage.setItem('current_user', JSON.stringify(user));
                 showMainScreen(user);
             } else {
-                // Nếu là người dùng mới -> Lưu thông tin chức vụ vào Registry
                 registry[lowerName] = {
                     originalName: nameInput,
                     role: roleInput
@@ -787,22 +813,67 @@
 
         function loadCurrentKpiInput() {
             const savedKpi = JSON.parse(localStorage.getItem(getKpiStorageKey()));
-            if (savedKpi) {
-                document.getElementById('eval-stars').value = savedKpi.stars;
-                document.getElementById('eval-reviews').value = savedKpi.reviews;
+            const starsSelect = document.getElementById('eval-stars');
+            const reviewsInput = document.getElementById('eval-reviews');
+            const saveBtn = document.getElementById('btn-save-kpi');
+
+            if (savedKpi && savedKpi.submitted) {
+                // Đã lưu -> Hiển thị thông tin và KHÓA các ô nhập
+                starsSelect.value = savedKpi.stars;
+                reviewsInput.value = savedKpi.reviews;
+
+                starsSelect.disabled = true;
+                reviewsInput.disabled = true;
+                saveBtn.disabled = true;
+                saveBtn.innerText = "🔒 Đã Đánh Giá Tháng Này (Đã Khóa)";
             } else {
-                document.getElementById('eval-stars').value = "3";
-                document.getElementById('eval-reviews').value = "";
+                // Chưa lưu -> MỞ cho phép nhập
+                starsSelect.value = "3";
+                reviewsInput.value = "";
+
+                starsSelect.disabled = false;
+                reviewsInput.disabled = false;
+                saveBtn.disabled = false;
+                saveBtn.innerText = "Lưu Đánh Giá Tháng Này (Chỉ 1 Lần)";
             }
         }
 
         function saveKpiEvaluation() {
-            const stars = parseInt(document.getElementById('eval-stars').value);
-            const reviews = parseInt(document.getElementById('eval-reviews').value) || 0;
+            const savedKpi = JSON.parse(localStorage.getItem(getKpiStorageKey()));
+            if (savedKpi && savedKpi.submitted) {
+                alert('Bạn đã thực hiện đánh giá cho tháng này rồi! Lượt nhập không thể chỉnh sửa.');
+                return;
+            }
 
-            const kpiData = { stars, reviews };
+            const stars = parseInt(document.getElementById('eval-stars').value);
+            const reviewsInputVal = document.getElementById('eval-reviews').value.trim();
+
+            if (reviewsInputVal === "" || isNaN(reviewsInputVal)) {
+                alert('Vui lòng nhập đầy đủ số lượng lượt đánh giá!');
+                return;
+            }
+
+            const reviews = parseInt(reviewsInputVal);
+
+            const confirmSave = confirm(
+                "CẢNH BÁO: Mỗi tháng chỉ được nhập đánh giá ĐÚNG 1 LẦN duy nhất!\n\n" +
+                `Thông tin bạn nhập:\n- Mức độ: ${stars} sao\n- Số lượt đánh giá: ${reviews} lượt\n\n` +
+                "Bạn có chắc chắn muốn lưu không? Sau khi bấm OK, form sẽ bị khóa cho đến tháng sau."
+            );
+
+            if (!confirmSave) return;
+
+            const kpiData = { 
+                stars, 
+                reviews, 
+                submitted: true 
+            };
+
             localStorage.setItem(getKpiStorageKey(), JSON.stringify(kpiData));
-            alert('Đã lưu thông tin đánh giá tháng này thành công!');
+            alert('Đã lưu thông tin đánh giá tháng này thành công! Hệ thống đã khóa lượt nhập.');
+            
+            // Cập nhật lại giao diện sang trạng thái đã khóa
+            loadCurrentKpiInput();
         }
 
         function checkAndResetMonth() {
@@ -859,12 +930,12 @@
             }
 
             const oldKpiKey = `kpi_eval_${user.name.toLowerCase()}_${oldMonth}`;
-            const kpiData = JSON.parse(localStorage.getItem(oldKpiKey)) || { stars: 3, reviews: 0 };
+            const kpiData = JSON.parse(localStorage.getItem(oldKpiKey)) || { stars: 3, reviews: 0, submitted: false };
 
             let adjustedBase = baseSalary;
             let adjustmentText = "Không điều chỉnh";
 
-            if (kpiData.reviews >= 20) {
+            if (kpiData.submitted && kpiData.reviews >= 20) {
                 if (kpiData.stars === 1) {
                     adjustedBase = baseSalary * 0.5;
                     adjustmentText = "Trừ 50% (⭐ 1)";
@@ -880,6 +951,8 @@
                 } else {
                     adjustmentText = "Bình thường (⭐ 3)";
                 }
+            } else if (!kpiData.submitted) {
+                adjustmentText = "Chưa nhập đánh giá tháng trước";
             } else {
                 adjustmentText = `Chưa đủ 20 lượt đánh giá (${kpiData.reviews}/20)`;
             }
